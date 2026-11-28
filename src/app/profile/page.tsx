@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff, Lock, LogOut, Trash2, ChevronRight, Loader2, MessageSquare, Send, X, Check } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'motion/react'
 import { supabase } from '@/lib/supabase'
 import { deleteUserAccount } from '@/app/actions/auth'
+import { sendFeedback } from '@/app/actions/feedback'
 import BottomNav from '@/components/BottomNav'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import OnboardingModal from '@/components/OnboardingModal'
@@ -227,6 +228,146 @@ function ChangePasswordModal({ onClose, userEmail }: { onClose: () => void; user
                   style={{ background: 'linear-gradient(135deg, #1a9ea0 0%, #0d7c80 100%)', boxShadow: '0 4px 12px rgba(26,158,160,0.35)' }}
                 >
                   {loading ? 'Saving…' : 'Update Password'}
+                </motion.button>
+              </div>
+            </form>
+          )}
+        </div>
+      </motion.div>
+    </div>
+  )
+}
+
+// ─── Feedback Modal ───────────────────────────────────────────────────────────
+
+const FEEDBACK_CATEGORIES = ['Bug', 'Feature Request', 'Suggestion', 'Issue', 'Other'] as const
+
+function FeedbackModal({ onClose }: { onClose: () => void }) {
+  const overlayRef = useRef<HTMLDivElement>(null)
+  const [category, setCategory] = useState<string>('Suggestion')
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState(false)
+
+  useEffect(() => {
+    document.body.style.overflow = 'hidden'
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => { document.body.style.overflow = ''; window.removeEventListener('keydown', onKey) }
+  }, [onClose])
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) { setError('Session expired. Please log in again.'); return }
+      const res = await sendFeedback(session.access_token, category, message)
+      if (res.error) { setError(res.error); return }
+      setSuccess(true)
+      setTimeout(onClose, 1800)
+    } catch {
+      setError('Could not send feedback. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div
+      ref={overlayRef}
+      onClick={(e) => { if (e.target === overlayRef.current) onClose() }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      style={{ background: 'rgba(10,15,28,0.55)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.94, y: 16 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.94, y: 12 }}
+        transition={{ type: 'spring' as const, damping: 25, stiffness: 300 }}
+        className="w-full max-w-md rounded-3xl overflow-hidden bg-white/95 border border-white/70"
+        style={{ backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', boxShadow: '0 24px 60px rgba(0,0,0,0.18)' }}
+      >
+        <div className="px-6 pt-5 pb-6">
+          <div className="flex items-center justify-between mb-1">
+            <h2 className="text-xl font-bold tracking-tight text-slate-900">Send Feedback</h2>
+            <button
+              onClick={onClose}
+              aria-label="Close"
+              className="w-8 h-8 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-900 cursor-pointer transition-colors"
+              style={{ background: 'rgba(26,158,160,0.08)' }}
+            >
+              <X size={16} strokeWidth={2.5} />
+            </button>
+          </div>
+          <p className="text-sm text-slate-500 mb-5">Found a bug or have an idea? We read every message.</p>
+
+          {error && (
+            <div className="mb-4 rounded-xl px-4 py-3 text-sm text-danger" style={{ background: 'rgba(220,38,38,0.08)', border: '1px solid rgba(220,38,38,0.20)' }}>
+              {error}
+            </div>
+          )}
+
+          {success ? (
+            <div className="flex flex-col items-center text-center gap-3 py-4">
+              <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: 'rgba(26,158,160,0.12)' }}>
+                <Check size={22} color="#1a9ea0" strokeWidth={2.5} />
+              </div>
+              <div>
+                <p className="font-bold text-slate-900">Thanks for the feedback!</p>
+                <p className="text-sm text-slate-500 mt-0.5">Your message has been sent.</p>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 mb-1.5">Type</label>
+                <div className="flex flex-wrap gap-2">
+                  {FEEDBACK_CATEGORIES.map((c) => (
+                    <button key={c} type="button" onClick={() => setCategory(c)}
+                      className="px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-all duration-200 active:scale-95"
+                      style={category === c
+                        ? { background: 'rgba(26,158,160,0.15)', border: '1.5px solid #1a9ea0', color: '#1a9ea0' }
+                        : { background: 'transparent', borderColor: 'rgba(26,158,160,0.20)', color: '#7a93a8' }
+                      }
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="feedback-message" className="block text-xs font-semibold text-slate-500 mb-1.5">Message</label>
+                <textarea
+                  id="feedback-message"
+                  required
+                  autoFocus
+                  rows={6}
+                  maxLength={5000}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Describe the bug, feature, or improvement…"
+                  className="w-full resize-none bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500"
+                />
+                <p className="text-[11px] text-slate-400 text-right mt-1">{message.length}/5000</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button type="button" onClick={onClose}
+                  className="py-3 rounded-xl text-sm font-semibold text-text-secondary cursor-pointer transition-colors"
+                  style={{ background: 'rgba(26,158,160,0.06)', border: '1px solid rgba(26,158,160,0.15)' }}
+                >
+                  Cancel
+                </button>
+                <motion.button type="submit" disabled={loading || !message.trim()} whileTap={{ scale: 0.96 }}
+                  className="flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-white cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  style={{ background: 'linear-gradient(135deg, #1a9ea0 0%, #0d7c80 100%)', boxShadow: '0 4px 12px rgba(26,158,160,0.35)' }}
+                >
+                  {loading ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+                  {loading ? 'Sending…' : 'Send'}
                 </motion.button>
               </div>
             </form>
@@ -521,6 +662,7 @@ export default function ProfilePage() {
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [showEditProfile, setShowEditProfile] = useState(false)
   const [showChangePassword, setShowChangePassword] = useState(false)
+  const [showFeedback, setShowFeedback] = useState(false)
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
@@ -605,7 +747,9 @@ export default function ProfilePage() {
     if (!user) return
     setIsDeleting(true)
     try {
-      const res = await deleteUserAccount(user.id)
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) throw new Error('Session expired. Please log in again.')
+      const res = await deleteUserAccount(session.access_token)
       if (res.error) {
         setToastMessage(res.error)
         setTimeout(() => setToastMessage(''), 3000)
@@ -712,6 +856,11 @@ export default function ProfilePage() {
             userEmail={user.email}
           />
         )}
+      </AnimatePresence>
+
+      {/* Feedback Modal */}
+      <AnimatePresence>
+        {showFeedback && <FeedbackModal onClose={() => setShowFeedback(false)} />}
       </AnimatePresence>
 
       <motion.main
@@ -995,74 +1144,66 @@ export default function ProfilePage() {
         </motion.div>
 
         {/* ── Account Actions ─────────────────────────────────────────────── */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className={`rounded-3xl overflow-hidden ${GLASS_CARD_CLASS}`} style={glassCard}>
+          <div className="px-5 py-4" style={{ borderBottom: '1px solid rgba(26,158,160,0.10)' }}>
+            <h3 className="text-xs font-bold tracking-widest text-text-muted uppercase">Account</h3>
+          </div>
+
+          {/* Send Feedback */}
+          <button
+            type="button"
+            onClick={() => setShowFeedback(true)}
+            className="w-full flex items-center gap-4 px-5 py-3.5 text-left cursor-pointer transition-colors hover:bg-teal-500/5 active:bg-teal-500/10"
+          >
+            <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(26,158,160,0.10)' }}>
+              <MessageSquare size={15} color="#1a9ea0" strokeWidth={2} />
+            </div>
+            <span className="flex-1 text-sm font-semibold text-foreground">Send Feedback</span>
+            <ChevronRight size={16} className="text-text-muted" />
+          </button>
+
+          <div style={{ height: '1px', background: 'rgba(26,158,160,0.07)', margin: '0 20px' }} />
+
           {/* Change Password */}
           <button
             type="button"
             onClick={() => setShowChangePassword(true)}
-            className="flex items-center justify-center gap-2 font-bold py-4 rounded-2xl cursor-pointer transition-all duration-200 active:scale-95"
-            style={{
-              background: 'rgba(26,158,160,0.08)',
-              border: '1.5px solid rgba(26,158,160,0.20)',
-              color: '#1a9ea0',
-            }}
+            className="w-full flex items-center gap-4 px-5 py-3.5 text-left cursor-pointer transition-colors hover:bg-teal-500/5 active:bg-teal-500/10"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-            </svg>
-            <span className="text-sm">Change Password</span>
+            <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(26,158,160,0.10)' }}>
+              <Lock size={15} color="#1a9ea0" strokeWidth={2} />
+            </div>
+            <span className="flex-1 text-sm font-semibold text-foreground">Change Password</span>
+            <ChevronRight size={16} className="text-text-muted" />
           </button>
+
+          <div style={{ height: '1px', background: 'rgba(26,158,160,0.07)', margin: '0 20px' }} />
 
           {/* Log Out */}
           <button
+            type="button"
             onClick={handleLogout}
             disabled={loggingOut}
-            className="flex items-center justify-center gap-2 font-bold py-4 rounded-2xl cursor-pointer disabled:opacity-50 transition-all duration-200 active:scale-95"
-            style={{
-              background: 'rgba(220,38,38,0.08)',
-              border: '1.5px solid rgba(220,38,38,0.20)',
-              color: '#dc2626',
-            }}
+            className="w-full flex items-center gap-4 px-5 py-3.5 text-left cursor-pointer disabled:opacity-50 transition-colors hover:bg-slate-500/5 active:bg-slate-500/10"
           >
-            {loggingOut ? (
-              <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-            ) : (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
-              </svg>
-            )}
-            <span className="text-sm">{loggingOut ? 'Signing out…' : 'Log Out'}</span>
+            <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(100,116,139,0.10)' }}>
+              {loggingOut
+                ? <Loader2 size={15} className="animate-spin text-slate-500" />
+                : <LogOut size={15} className="text-slate-500" strokeWidth={2} />}
+            </div>
+            <span className="flex-1 text-sm font-semibold text-foreground">{loggingOut ? 'Signing out…' : 'Log Out'}</span>
           </button>
         </div>
 
-        {/* ── Delete Account ───────────────────────────────────────────────── */}
-        <div className="mt-8 mb-4">
-          <button
-            type="button"
-            onClick={() => setIsDeleteModalOpen(true)}
-            className="w-full flex items-center justify-center gap-2.5 py-4 rounded-2xl font-bold text-sm cursor-pointer transition-all duration-200 active:scale-95"
-            style={{
-              background: 'rgba(220,38,38,0.08)',
-              border: '1.5px solid rgba(220,38,38,0.20)',
-              color: '#dc2626',
-            }}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="3 6 5 6 21 6" />
-              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-              <path d="M10 11v6" />
-              <path d="M14 11v6" />
-              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-            </svg>
-            Delete Account
-          </button>
-        </div>
+        {/* ── Delete Account (low-emphasis, separated) ─────────────────────── */}
+        <button
+          type="button"
+          onClick={() => setIsDeleteModalOpen(true)}
+          className="mt-6 mb-4 mx-auto flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-red-600/80 cursor-pointer transition-colors hover:text-red-600 hover:bg-red-500/5 active:scale-95"
+        >
+          <Trash2 size={15} strokeWidth={2} />
+          Delete Account
+        </button>
       </motion.main>
 
       <BottomNav />

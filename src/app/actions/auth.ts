@@ -56,8 +56,15 @@ export async function checkEmailExists(email: string): Promise<boolean> {
 /**
  * Securly deletes a user account using Supabase admin client.
  */
-export async function deleteUserAccount(userId: string): Promise<{ success?: boolean; error?: string }> {
+export async function deleteUserAccount(accessToken: string): Promise<{ success?: boolean; error?: string }> {
   try {
+    // Derive the user from the verified session — never trust a client-supplied ID
+    const { data: { user }, error: sessionError } = await supabaseAdmin.auth.getUser(accessToken)
+    if (sessionError || !user) {
+      return { success: false, error: 'Session expired. Please log in again.' }
+    }
+    const userId = user.id
+
     // Step 1: Delete the auth user first — if this fails, DB record is untouched
     const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(userId)
     if (authError) {
