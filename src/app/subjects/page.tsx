@@ -31,19 +31,11 @@ type ViewMode = 'list' | 'grid'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const AVATAR_PALETTES = [
-  { bg: 'rgba(20,184,166,0.12)',  color: '#0f766e' },
-  { bg: 'rgba(139,92,246,0.12)', color: '#7c3aed' },
-  { bg: 'rgba(249,115,22,0.12)', color: '#ea580c' },
-  { bg: 'rgba(236,72,153,0.12)', color: '#db2777' },
-  { bg: 'rgba(34,197,94,0.12)',  color: '#16a34a' },
-  { bg: 'rgba(59,130,246,0.12)', color: '#2563eb' },
-]
-
-function avatarColors(name: string) {
-  let hash = 0
-  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash)
-  return AVATAR_PALETTES[Math.abs(hash) % AVATAR_PALETTES.length]
+// Color carries meaning only: teal = Theory, slate = Lab. Status (red/green) lives on the percentage.
+function avatarColors(type: string) {
+  return type === 'Lab'
+    ? { bg: 'rgba(100,116,139,0.12)', color: '#475569' }
+    : { bg: 'rgba(20,184,166,0.12)', color: '#0f766e' }
 }
 
 function initials(name: string) {
@@ -115,7 +107,7 @@ function GridSubjectModal({
   onDelete: (id: string) => void
   deletingId: string | null
 }) {
-  const palette = avatarColors(subject.subject_name)
+  const palette = avatarColors(subject.type)
   const abbr    = initials(subject.subject_name)
 
   useEffect(() => {
@@ -146,8 +138,8 @@ function GridSubjectModal({
           <div className="flex-1 min-w-0">
             <h3 className="font-bold text-slate-900 text-base leading-tight break-words text-balance">{subject.subject_name}</h3>
             <div className="flex items-center gap-1.5 mt-0.5">
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700">{subject.subject_code}</span>
-              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${subject.type === 'Lab' ? 'bg-purple-50 text-purple-700' : 'bg-teal-50 text-teal-700'}`}>
+              <span className="text-[11px] font-semibold tracking-wide text-slate-500">{subject.subject_code}</span>
+              <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${subject.type === 'Lab' ? 'bg-slate-100 text-slate-600' : 'bg-teal-50 text-teal-700'}`}>
                 {subject.type}
               </span>
             </div>
@@ -398,7 +390,7 @@ export default function SubjectsPage() {
           <div className="space-y-3">
             {subjects.map((subject, i) => {
               const isExpanded = expandedId === subject.id
-              const palette    = avatarColors(subject.subject_name)
+              const palette    = avatarColors(subject.type)
               const abbr       = initials(subject.subject_name)
 
               return (
@@ -423,8 +415,8 @@ export default function SubjectsPage() {
                     <div className="flex-1 min-w-0">
                       <h3 className={`font-bold text-sm text-slate-900 leading-tight break-words text-balance ${isExpanded ? '' : 'line-clamp-2'}`}>{subject.subject_name}</h3>
                       <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700">{subject.subject_code}</span>
-                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${subject.type === 'Lab' ? 'bg-purple-50 text-purple-700' : 'bg-slate-100 text-slate-500'}`}>
+                        <span className="text-[11px] font-semibold tracking-wide text-slate-500">{subject.subject_code}</span>
+                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${subject.type === 'Lab' ? 'bg-slate-100 text-slate-600' : 'bg-teal-50 text-teal-700'}`}>
                           {subject.type}
                         </span>
                         {subject.faculty_name && (
@@ -512,7 +504,7 @@ export default function SubjectsPage() {
         {!errorMsg && subjects.length > 0 && viewMode === 'grid' && (
           <div className="grid grid-cols-2 gap-3">
             {subjects.map((subject, i) => {
-              const palette = avatarColors(subject.subject_name)
+              const palette = avatarColors(subject.type)
               const abbr    = initials(subject.subject_name)
               const { percentage, total } = subject.stats
               const noData   = total === 0
@@ -543,8 +535,8 @@ export default function SubjectsPage() {
                   <div>
                     <p className="font-bold text-sm text-slate-900 leading-tight line-clamp-2 mb-1.5">{subject.subject_name}</p>
                     <div className="flex items-center gap-1 flex-wrap">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700">{subject.subject_code}</span>
-                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${subject.type === 'Lab' ? 'bg-purple-50 text-purple-700' : 'bg-slate-100 text-slate-500'}`}>
+                      <span className="text-[10px] font-semibold tracking-wide text-slate-500">{subject.subject_code}</span>
+                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${subject.type === 'Lab' ? 'bg-slate-100 text-slate-600' : 'bg-teal-50 text-teal-700'}`}>
                         {subject.type}
                       </span>
                     </div>

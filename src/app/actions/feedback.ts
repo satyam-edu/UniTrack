@@ -89,20 +89,39 @@ export async function sendFeedback(
   ]
 
   const rows = fields
-    .map(([k, v]) => `<tr><td style="padding:6px 12px;color:#64748b;white-space:nowrap">${k}</td><td style="padding:6px 12px;color:#0f172a;font-weight:600">${esc(v || '—')}</td></tr>`)
+    .map(([k, v]) => `<tr><td style="padding:3px 16px 3px 0;color:#94a3b8;white-space:nowrap;vertical-align:top">${k}</td><td style="padding:3px 0;color:#64748b">${esc(v || '—')}</td></tr>`)
     .join('')
 
+  const senderName = profile?.name || authUser.email || 'A user'
+  const senderMeta = [profile?.branch, profile?.batch, profile?.college].filter(Boolean).join(' · ')
+
   const html = `
-<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:600px;margin:0 auto">
-  <div style="background:linear-gradient(135deg,#1a9ea0,#0d7c80);color:#fff;padding:20px 24px;border-radius:16px 16px 0 0">
-    <div style="font-size:12px;opacity:.8;letter-spacing:1px;text-transform:uppercase">UniTrack Feedback</div>
-    <div style="font-size:20px;font-weight:800;margin-top:4px">${esc(cat)}</div>
-  </div>
-  <div style="border:1px solid #e2e8f0;border-top:none;border-radius:0 0 16px 16px;padding:20px 24px">
-    <div style="font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Message</div>
-    <div style="background:#f8fafc;border-left:3px solid #1a9ea0;padding:14px 16px;border-radius:8px;white-space:pre-wrap;color:#0f172a;line-height:1.5">${esc(text)}</div>
-    <div style="font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:1px;margin:20px 0 8px">Sender</div>
-    <table style="border-collapse:collapse;font-size:14px;width:100%">${rows}</table>
+<div style="background:#f1f5f9;padding:24px 12px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+  <div style="max-width:560px;margin:0 auto">
+    <!-- Header: who + what, one glance -->
+    <table style="width:100%;border-collapse:collapse;margin-bottom:12px"><tr>
+      <td style="font-size:13px;color:#64748b">
+        <span style="color:#0d7c80;font-weight:700">UniTrack</span> · Feedback from
+        <span style="color:#0f172a;font-weight:600">${esc(senderName)}</span>
+      </td>
+      <td style="text-align:right">
+        <span style="display:inline-block;background:#1a9ea0;color:#fff;font-size:11px;font-weight:700;letter-spacing:.5px;padding:4px 10px;border-radius:999px;text-transform:uppercase">${esc(cat)}</span>
+      </td>
+    </tr></table>
+
+    <!-- Message: the focus -->
+    <div style="background:#ffffff;border:2px solid #1a9ea0;border-radius:16px;padding:24px 26px;box-shadow:0 6px 20px rgba(13,124,128,.12)">
+      <div style="font-size:18px;line-height:1.6;color:#0f172a;white-space:pre-wrap;word-wrap:break-word">${esc(text)}</div>
+    </div>
+
+    <!-- Sender details: quiet footer -->
+    <div style="padding:18px 6px 0;font-size:12px;line-height:1.5">
+      <div style="color:#64748b;margin-bottom:8px">
+        ${esc(senderName)}${senderMeta ? ` · ${esc(senderMeta)}` : ''} · ${esc(sentAt)}
+      </div>
+      <table style="border-collapse:collapse">${rows}</table>
+      <div style="color:#94a3b8;margin-top:12px">Reply to this email to respond directly to the user.</div>
+    </div>
   </div>
 </div>`
 
